@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import { AppShell } from '@/features/shell/AppShell';
 import { SITE_URL } from '@/lib/site';
@@ -15,6 +16,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ja" suppressHydrationWarning>
       <body>
         <AppShell>{children}</AppShell>
+        {/* ページ閲覧数の計測（Cookie を使わない。相談文・データは送らない） */}
+        <Analytics />
       </body>
     </html>
   );
