@@ -4,7 +4,7 @@
  * 回数・プラン名は仮。決まったらここだけ直す。docs/ai-foundation.md 参照。
  */
 
-export const PLAN_IDS = ['free', 'pro', 'team'] as const;
+export const PLAN_IDS = ['free', 'pro', 'team', 'lifetime'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export const AI_FEATURE_IDS = ['ai_consult', 'ai_headline'] as const;
@@ -32,6 +32,8 @@ export const PLAN_LIMITS: Record<PlanId, Record<AiFeatureId, number | null>> = {
   free: { ai_consult: 5, ai_headline: 0 },
   pro: { ai_consult: 100, ai_headline: 200 },
   team: { ai_consult: 300, ai_headline: null },
+  /** 買い切り：AI 機能は一切なし */
+  lifetime: { ai_consult: 0, ai_headline: 0 },
 };
 
 /** 上限なしのプランでも、1人・1日あたりこれを超えたら止める（誤作動や不正利用の歯止め） */
@@ -50,6 +52,15 @@ export function checkAllowance(plan: PlanId, feature: AiFeatureId, used: { month
   return { allowed: true, remaining: limit == null ? null : limit - spent };
 }
 
+/**
+ * いまのプラン（DB の effective_plan と同じ）。購読中の pro / team → 買い切り（lifetime）→ free。
+ * 買い切りは user_plans.lifetime で持つので、Plus を解約しても残る
+ */
+export const effectivePlan = (row: { plan?: unknown; lifetime?: unknown } | null | undefined): PlanId => {
+  const p = planOf(row?.plan);
+  return p === 'pro' || p === 'team' ? p : row?.lifetime === true ? 'lifetime' : 'free';
+};
+
 /** プランが分からない（未ログイン・未設定）時は free として扱う */
 export const planOf = (v: unknown): PlanId => ((PLAN_IDS as readonly string[]).includes(v as string) ? (v as PlanId) : 'free');
 
@@ -60,6 +71,7 @@ export const PLAN_NAMES: Record<PlanId, { ja: string; en: string }> = {
   free: { ja: '基本', en: 'Basic' },
   pro: { ja: 'Plus', en: 'Plus' },
   team: { ja: 'Pro', en: 'Pro' },
+  lifetime: { ja: '買い切り', en: 'Lifetime' },
 };
 
 /**
@@ -80,7 +92,7 @@ export function canUseColorThemes(plan: PlanId): boolean {
 export const BETA_OPEN_STORY = true;
 
 /** スライドセット（複数のチャート・テンプレートから1つの資料にまとめる）を使えるか。Plus（pro）以上。基本（free）は使えない */
-export const canUseSlideSet = (plan: PlanId): boolean => plan === 'pro' || plan === 'team';
+export const canUseSlideSet = (plan: PlanId): boolean => plan === 'pro' || plan === 'team' || plan === 'lifetime';
 /**
  * Story（複数枚）と「コーチにおまかせ」を、画面に出すか。false の間は、入口・案内・料金表の行・マイページのタブをすべて隠す
  * （コードとデータは残す。戻す時は true にするだけ。git タグ story-v1 が、隠す前の状態）。

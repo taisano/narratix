@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isCurrency } from '@/lib/pricing';
-import { isPaidPlan, isTerm, priceIdOf } from '@/lib/billing/prices';
+import { isPaidPlan, isTerm, lifetimePriceId, priceIdOf } from '@/lib/billing/prices';
 import { ACTIVE_STATUSES, billingState, userFromRequest } from '@/lib/billing/server';
 import { StripeError, createCheckoutSession } from '@/lib/billing/stripe';
 import { SITE_URL } from '@/lib/site';
@@ -18,15 +18,24 @@ export async function POST(req: Request) {
   const user = await userFromRequest(req);
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   const b = (await req.json().catch(() => null)) as { plan?: unknown; currency?: unknown; term?: unknown; locale?: unknown } | null;
-  if (!b || !isPaidPlan(b.plan) || !isCurrency(b.currency) || !isTerm(b.term)) return NextResponse.json({ error: 'bad_input' }, { status: 400 });
+  const lifetime = b?.plan === 'lifetime';
+  if (!b || !isCurrency(b.currency) || (!lifetime && (!isPaidPlan(b.plan) || !isTerm(b.term)))) return NextResponse.json({ error: 'bad_input' }, { status: 400 });
+
+  if (lifetime) {
+    const { data: owned } = await user.sb.from('billing_purchases').select('id').eq('status', 'paid').limit(1);
+    if (owned && owned.length > 0) return NextResponse.json({ error: 'already_purchased' }, { status: 409 });
+  }
+  const priceId = lifetime ? lifetimePriceId(b.currency) : priceIdOf(b.plan as 'pro' | 'team', b.currency, b.term as 'm1' | 'm3' | 'm12');
+  if (!priceId) return NextResponse.json({ error: 'prices_not_configured' }, { status: 503 });
 
   // すでに有効な購読があれば二重に申し込ませない（変更・解約はポータルで）
   const { data: cur } = await user.sb.from('billing_subscriptions').select('stripe_customer_id,status').maybeSingle();
-  if (cur && (ACTIVE_STATUSES as readonly string[]).includes(cur.status as string)) return NextResponse.json({ error: 'already_subscribed' }, { status: 409 });
+  // 買い切りは、Plus を購読中でも買える（購読の有無は関係しない）
+  if (!lifetime && cur && (ACTIVE_STATUSES as readonly string[]).includes(cur.status as string)) return NextResponse.json({ error: 'already_subscribed' }, { status: 409 });
 
   try {
     const s = await createCheckoutSession(st.secretKey, {
-      priceId: priceIdOf(b.plan, b.currency, b.term),
+      priceId, oneTime: lifetime,
       userId: user.id, email: user.email, customerId: (cur?.stripe_customer_id as string | undefined) ?? null,
       successUrl: `${SITE_URL}/pricing?checkout=success`, cancelUrl: `${SITE_URL}/pricing?checkout=cancel`,
       locale: b.locale === 'ja' ? 'ja' : 'en',

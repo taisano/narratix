@@ -4,7 +4,7 @@ import type { Term } from '@/lib/billing/prices';
 
 /** 課金の画面側。決済そのものは Stripe の画面で行い、プランへの反映はサーバーの Webhook が行う（ここはその入口だけ） */
 export type BillingError =
-  | 'billing_disabled' | 'prices_not_configured' | 'unauthorized' | 'already_subscribed'
+  | 'billing_disabled' | 'prices_not_configured' | 'unauthorized' | 'already_subscribed' | 'already_purchased'
   | 'bad_input' | 'checkout_failed' | 'no_customer' | 'portal_failed' | 'network';
 export type UrlResult = { ok: true; url: string } | { ok: false; error: BillingError; detail?: string };
 
@@ -22,7 +22,7 @@ async function post(path: string, token: string, body: unknown, fetchImpl: typeo
   } catch { return { ok: false, error: 'network' }; }
 }
 
-export const startCheckout = (token: string, a: { plan: PaidPlan; currency: Currency; term: Term; locale: 'ja' | 'en' }, fetchImpl: typeof fetch = fetch) =>
+export const startCheckout = (token: string, a: { plan: PaidPlan | 'lifetime'; currency: Currency; term: Term; locale: 'ja' | 'en' }, fetchImpl: typeof fetch = fetch) =>
   post('/api/billing/checkout', token, a, fetchImpl);
 
 export const openPortal = (token: string, fetchImpl: typeof fetch = fetch) => post('/api/billing/portal', token, {}, fetchImpl);
@@ -53,3 +53,9 @@ export async function getMySubscription(sb: SupabaseClient): Promise<MySubscript
 
 /** 有効な購読か（解約済みでも、支払い済みの期間は使える） */
 export const isSubscriptionActive = (s: MySubscription | null): boolean => !!s && ['active', 'trialing', 'past_due'].includes(s.status);
+
+/** 買い切りを購入済みか（全額返金されたものは数えない） */
+export async function hasLifetime(sb: SupabaseClient): Promise<boolean> {
+  const { data, error } = await sb.from('billing_purchases').select('id').eq('status', 'paid').limit(1);
+  return !error && Array.isArray(data) && data.length > 0;
+}

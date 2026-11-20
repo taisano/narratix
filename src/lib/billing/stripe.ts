@@ -60,17 +60,20 @@ export interface CheckoutArgs {
   managedPayments?: boolean;
   /** 税の自動計算（Stripe Tax）を使うか。住所を必須で集め、価格（税別）に消費税などを上乗せする。Stripe 側で Stripe Tax を有効にしてから true にする。Managed Payments とは併用できない */
   automaticTax?: boolean;
+  /** 買い切り（1回払い）。mode は payment、metadata に kind を載せて Webhook が見分ける */
+  oneTime?: boolean;
 }
 
 /** 定期購読（前払い）の Checkout セッション。誰の購読かは client_reference_id と metadata に user_id を載せて Webhook に伝える */
 export function checkoutParams(a: CheckoutArgs): Record<string, unknown> {
   return {
-    mode: 'subscription',
+    mode: a.oneTime ? 'payment' : 'subscription',
     line_items: [{ price: a.priceId, quantity: 1 }],
     client_reference_id: a.userId,
     ...(a.customerId ? { customer: a.customerId } : a.email ? { customer_email: a.email } : {}),
-    metadata: { user_id: a.userId },
-    subscription_data: { metadata: { user_id: a.userId } },
+    ...(a.oneTime && !a.customerId ? { customer_creation: 'always' } : {}),
+    metadata: { user_id: a.userId, ...(a.oneTime ? { kind: 'lifetime', price_id: a.priceId } : {}) },
+    ...(a.oneTime ? { payment_intent_data: { metadata: { user_id: a.userId, kind: 'lifetime' } } } : { subscription_data: { metadata: { user_id: a.userId } } }),
     success_url: a.successUrl,
     cancel_url: a.cancelUrl,
     locale: a.locale,

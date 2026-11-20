@@ -33,12 +33,13 @@ describe('料金', () => {
     vi.unstubAllEnvs();
   });
   it('比較表の AI 相談の回数は、サーバーの上限（PLAN_LIMITS）と同じ', () => {
-    for (const id of ['free', 'pro', 'team'] as const) expect(PLAN_MATRIX[id].consult.n).toBe(PLAN_LIMITS[id].ai_consult);
+    for (const id of ['free', 'pro', 'team', 'lifetime'] as const) expect(PLAN_MATRIX[id].consult.n).toBe(PLAN_LIMITS[id].ai_consult);
     expect(PLAN_MATRIX.free.consult.per).toBe('total');
   });
   it('基本は透かしあり・Story なし、Pro は無制限で Story とコーチ', () => {
     expect(PLAN_MATRIX.free).toMatchObject({ slides: 15, exports: 30, watermark: true, story: false });
-    expect(PLAN_MATRIX.pro).toMatchObject({ slides: 100, exports: 200, watermark: false, story: false });
+    expect(PLAN_MATRIX.pro).toMatchObject({ slides: null, exports: null, watermark: false, story: false });
+    expect(PLAN_MATRIX.lifetime).toMatchObject({ slides: null, exports: null, watermark: false, story: false, coach: false, slideSet: true });
     expect(PLAN_MATRIX.team).toMatchObject({ slides: null, exports: null, story: true, coach: true, earlyAccess: true });
   });
   it('画面の言語から通貨を選び、金額を整える', () => {
@@ -46,5 +47,14 @@ describe('料金', () => {
     expect(currencyOfLocale('en')).toBe('USD');
     expect(formatPrice(5.99, 'USD', 'en')).toBe('$5.99');
     expect(formatPrice(1980, 'JPY', 'ja')).toMatch(/1,980/);
+  });
+  it('買い切りは AI が一切なく、Plus を解約しても残る（有効なプランの決め方）', async () => {
+    const { effectivePlan, PLAN_LIMITS: L, checkAllowance } = await import('./ai/plans');
+    expect(effectivePlan({ plan: 'free', lifetime: true })).toBe('lifetime');
+    expect(effectivePlan({ plan: 'pro', lifetime: true })).toBe('pro');
+    expect(effectivePlan({ plan: 'free', lifetime: false })).toBe('free');
+    expect(effectivePlan(null)).toBe('free');
+    expect(L.lifetime).toEqual({ ai_consult: 0, ai_headline: 0 });
+    expect(checkAllowance('lifetime', 'ai_consult', { month: 0, day: 0 })).toMatchObject({ allowed: false, reason: 'not_in_plan' });
   });
 });

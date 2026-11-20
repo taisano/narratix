@@ -91,3 +91,7 @@
 .launch strong { color: #102b4e; font-size: 15px; }
 
 .taxNote { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; color: #5b6b7e; line-height: 1.4; }
+
+.lifetime { display: grid; gap: 8px; margin: 16px 0; padding: 14px 16px; border: 1px solid var(--border, #d0d7de); border-radius: 12px; }
+.lifetime > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
+.lifetime p { margin: 0; }

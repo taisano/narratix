@@ -1,4 +1,4 @@
-import { CURRENCIES, PRICES, type Currency, type PaidPlan } from '../pricing';
+import { CURRENCIES, LIFETIME_PRICES, PRICES, type Currency, type PaidPlan } from '../pricing';
 
 /**
  * Stripe の Price ID（前払いの定期購読）。プラン × 通貨 × 期間。docs/pricing-plan.md 7章。
@@ -76,3 +76,17 @@ export function termTotal(plan: PaidPlan, currency: Currency, term: Term): numbe
   const raw = term === 'm1' ? p.monthly : p.term * n;
   return Math.round(raw * 100) / 100;
 }
+
+/**
+ * 買い切りの Price ID（1回払い）。STRIPE_PRICE_IDS_JSON の "lifetime:USD:once" など。
+ * テスト用の既定は無い（本番の ID を入れるまで、買い切りは申し込めない）
+ */
+export const lifetimePriceId = (currency: Currency, env: Env = process.env): string | null => {
+  const raw = env.STRIPE_PRICE_IDS_JSON;
+  if (!raw) return null;
+  try {
+    const v = (JSON.parse(raw) as Record<string, unknown>)[`lifetime:${currency}:once`];
+    return typeof v === 'string' && /^price_[A-Za-z0-9]+$/.test(v) ? v : null;
+  } catch { return null; }
+};
+export const lifetimeAmount = (currency: Currency): number => LIFETIME_PRICES[currency];

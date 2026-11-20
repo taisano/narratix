@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CURRENCIES, PRICES } from '../pricing';
 import { TERMS, TEST_PRICE_IDS, describePriceId, priceIdOf, priceTable, termTotal } from './prices';
 import { StripeError, checkoutParams, createCheckoutSession, encodeForm, verifyWebhookSignature } from './stripe';
-import { handleStripeEvent, type ApplyArgs, type StripeEvent, type WebhookDeps } from './webhook';
+import { handleStripeEvent, type ApplyArgs, type PurchaseArgs, type StripeEvent, type WebhookDeps } from './webhook';
 
 const UID = '11111111-1111-1111-1111-111111111111';
 
@@ -114,13 +114,17 @@ describe('Webhook のイベント処理', () => {
   const ev = (type: string, object: Record<string, unknown>, id = 'evt_1'): StripeEvent => ({ id, type, created: 1_800_000_000, data: { object } });
   const mk = (over: Partial<WebhookDeps> = {}) => {
     const applied: ApplyArgs[] = [];
+    const purchases: PurchaseArgs[] = [];
+    const refunds: string[] = [];
     const deps: WebhookDeps = {
       apply: async (a) => { applied.push(a); return 'applied'; },
+      applyPurchase: async (a) => { purchases.push(a); return 'applied'; },
+      applyRefund: async (a) => { refunds.push(a.paymentIntent); return 'applied'; },
       userOfCustomer: async () => null,
       fetchSubscription: async () => sub() as never,
       ...over,
     };
-    return { deps, applied };
+    return { deps, applied, purchases, refunds };
   };
 
   it('購読の作成・更新を、プランと期間の終わりつきで DB に写す（新しい API の items 側の期間にも対応）', async () => {
@@ -133,6 +137,12 @@ describe('Webhook のイベント処理', () => {
     const { deps, applied } = mk();
     await handleStripeEvent(ev('customer.subscription.deleted', sub({ status: 'active' })), deps);
     expect(applied[0]!.status).toBe('canceled');
+  });
+  it('買い切りの Checkout は mode=payment で、metadata に種類を載せる。既存顧客がなければ顧客を作る', () => {
+    const a = checkoutParams({ priceId: 'price_1', userId: UID, successUrl: 's', cancelUrl: 'c', locale: 'ja', email: 'a@b.c', customerId: null, oneTime: true });
+    expect(a).toMatchObject({ mode: 'payment', customer_creation: 'always', metadata: { user_id: UID, kind: 'lifetime' } });
+    expect(a).not.toHaveProperty('subscription_data');
+    expect(checkoutParams({ priceId: 'price_1', userId: UID, successUrl: 's', cancelUrl: 'c', locale: 'ja', email: null, customerId: 'cus_1', oneTime: true })).not.toHaveProperty('customer_creation');
   });
   it('Checkout 完了は、購読を取り直して写す。誰のかは client_reference_id', async () => {
     const fetchSubscription = vi.fn(async () => sub({ metadata: {} }) as never);
@@ -151,8 +161,24 @@ describe('Webhook のイベント処理', () => {
     expect(await handleStripeEvent(ev('invoice.paid', {}), deps)).toEqual({ kind: 'skipped', reason: 'unhandled_type' });
     expect(await handleStripeEvent(ev('customer.subscription.updated', sub({ items: { data: [{ price: { id: 'price_other' } }] } })), deps)).toEqual({ kind: 'skipped', reason: 'unknown_price' });
     expect(await handleStripeEvent(ev('customer.subscription.updated', sub({ metadata: { user_id: 'not-a-uuid' } })), deps)).toEqual({ kind: 'skipped', reason: 'unknown_user' });
-    expect(await handleStripeEvent(ev('checkout.session.completed', { mode: 'payment' }), deps)).toEqual({ kind: 'skipped', reason: 'not_subscription' });
+    expect(await handleStripeEvent(ev('checkout.session.completed', { mode: 'payment' }), deps)).toEqual({ kind: 'skipped', reason: 'unknown_payment' });
     expect(applied).toHaveLength(0);
+  });
+  it('買い切りの Checkout 完了は、購入として写す（支払い済みのときだけ）', async () => {
+    const { deps, purchases, applied } = mk();
+    const o = { id: 'cs_1', mode: 'payment', payment_status: 'paid', client_reference_id: UID, customer: 'cus_1', payment_intent: 'pi_1', currency: 'jpy', amount_total: 1980, metadata: { kind: 'lifetime', user_id: UID, price_id: 'price_x' } };
+    expect(await handleStripeEvent(ev('checkout.session.completed', o), deps)).toEqual({ kind: 'applied' });
+    expect(purchases[0]!).toMatchObject({ userId: UID, sessionId: 'cs_1', paymentIntent: 'pi_1', currency: 'JPY', amount: 1980, priceId: 'price_x' });
+    expect(await handleStripeEvent(ev('checkout.session.completed', { ...o, payment_status: 'unpaid' }, 'evt_2'), deps)).toEqual({ kind: 'skipped', reason: 'not_paid' });
+    expect(await handleStripeEvent(ev('checkout.session.completed', { ...o, metadata: {} }, 'evt_3'), deps)).toEqual({ kind: 'skipped', reason: 'unknown_payment' });
+    expect(purchases).toHaveLength(1);
+    expect(applied).toHaveLength(0);
+  });
+  it('全額返金だけが買い切りを取り消す（一部返金は何もしない）', async () => {
+    const { deps, refunds } = mk();
+    expect(await handleStripeEvent(ev('charge.refunded', { payment_intent: 'pi_1', refunded: true }), deps)).toEqual({ kind: 'applied' });
+    expect(await handleStripeEvent(ev('charge.refunded', { payment_intent: 'pi_2', refunded: false }, 'evt_2'), deps)).toEqual({ kind: 'skipped', reason: 'partial_or_no_intent' });
+    expect(refunds).toEqual(['pi_1']);
   });
   it('DB の失敗は例外のまま上げる（Stripe に再送させる）', async () => {
     const { deps } = mk({ apply: async () => { throw new Error('db down'); } });

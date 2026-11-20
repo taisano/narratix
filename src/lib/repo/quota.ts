@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AI_CONSULT_TOTAL_PLANS, PLAN_LIMITS, planOf, type PlanId } from '@/lib/ai/plans';
+import { AI_CONSULT_TOTAL_PLANS, PLAN_LIMITS, effectivePlan, type PlanId } from '@/lib/ai/plans';
 
 /**
  * 今月の AI 相談の回数（画面に「残り n / 10 回」と出す）。数え方はサーバー（/api/ai/consult）と同じ：
@@ -19,7 +19,7 @@ export const quotaOf = (used: number, limit: number | null): ConsultQuota => ({ 
 
 export async function readConsultQuota(sb: SupabaseClient, userId: string, now = new Date()): Promise<ConsultQuota | null> {
   const [plan, monthly, all, admin] = await Promise.all([
-    sb.from('user_plans').select('plan').eq('user_id', userId).maybeSingle(),
+    sb.from('user_plans').select('plan,lifetime').eq('user_id', userId).maybeSingle(),
     sb.from('ai_usage').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('feature', 'ai_consult').eq('ok', true).gte('created_at', monthStartUtc(now)),
     sb.from('ai_usage').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('feature', 'ai_consult').eq('ok', true),
     sb.rpc('is_admin'),
@@ -27,7 +27,7 @@ export async function readConsultQuota(sb: SupabaseClient, userId: string, now =
   if (monthly.error || all.error) return null;
   // 管理者は上限なし（サーバーでも同じ扱い）
   const isAdmin = !admin.error && admin.data === true;
-  const id: PlanId = isAdmin ? 'team' : planOf(plan.data?.plan);
+  const id: PlanId = isAdmin ? 'team' : effectivePlan(plan.data);
   const limit = isAdmin ? null : PLAN_LIMITS[id].ai_consult;
   const period = AI_CONSULT_TOTAL_PLANS.includes(id) ? 'total' : 'month';
   return { ...quotaOf((period === 'total' ? all.count : monthly.count) ?? 0, limit), plan: id, period };

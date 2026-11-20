@@ -19,6 +19,10 @@ export const PRICES: Record<Currency, Record<PaidPlan, Record<Billing, number>>>
   JPY: { pro: { monthly: 790, term: 790 }, team: { monthly: 1980, term: 1480 } },
   EUR: { pro: { monthly: 5.99, term: 5.99 }, team: { monthly: 19.99, term: 14.99 } },
 };
+/**
+ * 買い切り（1回のお支払い。AI 機能は含まない）。税の扱いは Plus と同じ：USD は税別、EUR は VAT 込み、JPY は表示が総額
+ */
+export const LIFETIME_PRICES: Record<Currency, number> = { USD: 19, EUR: 19, JPY: 1980 };
 /** 料金表・購入に出す有料プラン。Story・Coach を隠している間は Plus だけ */
 export const OFFERED_PAID_PLANS: readonly PaidPlan[] = STORY_COACH_ENABLED ? ['pro', 'team'] : ['pro'];
 /** 期間割引（3か月以上で安くなる）があるか。1本の価格にする間は無し */
@@ -43,10 +47,12 @@ export interface PlanSpec {
   /** スライドセット（複数のチャート・テンプレートから1つの資料にまとめる）。Plus 以上 */
   slideSet: boolean;
 }
-export const PLAN_MATRIX: Record<'free' | PaidPlan, PlanSpec> = {
+export const PLAN_MATRIX: Record<'free' | PaidPlan | 'lifetime', PlanSpec> = {
   free: { consult: { n: 5, per: 'total' }, slides: 15, exports: 30, watermark: true, story: false, coach: false, earlyAccess: false, slideSet: false },
-  pro: { consult: { n: 100, per: 'month' }, slides: 100, exports: 200, watermark: false, story: false, coach: false, earlyAccess: false, slideSet: true },
+  pro: { consult: { n: 100, per: 'month' }, slides: null, exports: null, watermark: false, story: false, coach: false, earlyAccess: false, slideSet: true },
   team: { consult: { n: 300, per: 'month' }, slides: null, exports: null, watermark: false, story: true, coach: true, earlyAccess: true, slideSet: true },
+  /** 買い切り：AI なし。作成・出力は無制限、透かしなし、スライドセットあり */
+  lifetime: { consult: { n: 0, per: 'month' }, slides: null, exports: null, watermark: false, story: false, coach: false, earlyAccess: false, slideSet: true },
 };
 
 export const currencyOfLocale = (locale: string): Currency => (locale === 'ja' ? 'JPY' : 'USD');

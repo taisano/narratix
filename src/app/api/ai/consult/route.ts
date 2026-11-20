@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js';
 import { handleConsult, periodStarts } from '@/lib/ai/consult-server';
-import { planOf } from '@/lib/ai/plans';
+import { effectivePlan } from '@/lib/ai/plans';
 import { aiConfigured, defaultProvider } from '@/lib/ai/provider';
 
 /**
@@ -41,9 +41,9 @@ export async function POST(req: Request) {
     },
     plan: async (userId) => {
       if (await isAdmin()) return 'team';
-      const { data, error } = await sb!.from('user_plans').select('plan').eq('user_id', userId).maybeSingle();
+      const { data, error } = await sb!.from('user_plans').select('plan,lifetime').eq('user_id', userId).maybeSingle();
       if (error) throw error;
-      return planOf(data?.plan);
+      return effectivePlan(data);
     },
     used: async (userId, feature, now) => {
       const { month, day } = periodStarts(now);

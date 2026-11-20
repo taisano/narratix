@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { useLocale, useT, type MessageKey } from '@/i18n/ui';
 import { PLAN_NAMES, STORY_COACH_ENABLED } from '@/lib/ai/plans';
 import { interestSourceOf, type PlanReason } from '@/lib/planEvents';
-import { CURRENCIES, HAS_TERM_DISCOUNT, OFFERED_PAID_PLANS, PLAN_MATRIX, PRICES, currencyOfLocale, formatPrice, termSavingPercent, type Billing, type Currency, type PaidPlan, type PlanSpec } from '@/lib/pricing';
+import { CURRENCIES, HAS_TERM_DISCOUNT, LIFETIME_PRICES, OFFERED_PAID_PLANS, PLAN_MATRIX, PRICES, currencyOfLocale, formatPrice, termSavingPercent, type Billing, type Currency, type PaidPlan, type PlanSpec } from '@/lib/pricing';
 import { BILLING_LIVE } from '@/lib/billing/flag';
 import { termTotal, type Term } from '@/lib/billing/prices';
 import { isSubscriptionActive, openPortal, startCheckout, type BillingError } from '@/lib/repo/billing';
@@ -14,7 +14,7 @@ import { useAuth } from '../shell/AppShell';
 import { InfoTip } from './InfoTip';
 import { useIsAdmin } from '../library/useIsAdmin';
 import { useMakeUsage } from './useMakeUsage';
-import { useSubscription } from './useSubscription';
+import { useLifetime, useSubscription } from './useSubscription';
 import css from './plans.module.css';
 
 const FEELS: readonly PriceFeel[] = ['high', 'fair', 'low'];
@@ -78,7 +78,8 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const loggedIn = !!auth.client && !!auth.session;
-  const plan: Id = usage?.plan ?? 'free';
+  const plan = usage?.plan ?? 'free';
+  const owned = useLifetime(BILLING_LIVE);
 
   async function send(p: PaidPlan, feel: PriceFeel | null) {
     if (!auth.client) return;
@@ -92,7 +93,7 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
   const term: Term = billing === 'monthly' ? 'm1' : 'm3';
   const lang = locale === 'ja' ? 'ja' : 'en';
 
-  async function buy(p: PaidPlan) {
+  async function buy(p: PaidPlan | 'lifetime') {
     const token = auth.session?.access_token;
     if (!token) return;
     setBusy(true); setBillErr(null); setBillDetail(null);
@@ -197,6 +198,21 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
           ))}
         </table>
       </div>
+      {BILLING_LIVE && (
+        <section className={css.lifetime} aria-label={t('plans.lt.title')}>
+          <div>
+            <strong>{t('plans.lt.title')}</strong>
+            <span className={css.price}><strong>{formatPrice(LIFETIME_PRICES[currency], currency, locale)}</strong><span>{t('plans.lt.once')}</span></span>
+            <small className={css.taxNote}>{tt(`plans.taxNote.${currency}` as MessageKey)}</small>
+          </div>
+          <p>{t('plans.lt.body')}</p>
+          <p><small>{t('plans.lt.note')}</small></p>
+          {!loggedIn ? <Link href="/start" className={css.cta}>{t('plans.cta.register')}</Link>
+            : owned ? <span className={css.thanks} role="status">{t('plans.lt.owned')}</span>
+            : checkoutPending ? <span className={css.thanks} role="status">{t('billing.verifying')}</span>
+            : <button type="button" className={css.cta} disabled={busy || going !== null} onClick={() => void buy('lifetime')}>{going === 'buy:lifetime' ? t('billing.starting') : t('plans.lt.buy')}</button>}
+        </section>
+      )}
       {usage && usage.slide.limit != null && usage.export.limit != null && (
         <p className={css.mine}>{t('plans.mine', {
           slide: Math.max(0, usage.slide.limit - usage.slide.used), slideLimit: usage.slide.limit,
@@ -204,7 +220,7 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
         })}</p>
       )}
       {error && <p className={css.error} role="alert">{t('plans.error')}</p>}
-      {billErr && <p className={css.error} role="alert">{t(billErr === 'already_subscribed' ? 'billing.already' : billErr === 'manage' || billErr === 'portal_failed' ? 'billing.manageErr' : 'billing.err')}{billDetail && billErr !== 'already_subscribed' && billErr !== 'manage' && <small> （{t('billing.errCode')}: {billDetail}）</small>}</p>}
+      {billErr && <p className={css.error} role="alert">{t(billErr === 'already_purchased' ? 'plans.lt.owned' : billErr === 'already_subscribed' ? 'billing.already' : billErr === 'manage' || billErr === 'portal_failed' ? 'billing.manageErr' : 'billing.err')}{billDetail && billErr !== 'already_subscribed' && billErr !== 'already_purchased' && billErr !== 'manage' && <small> （{t('billing.errCode')}: {billDetail}）</small>}</p>}
       <p className={css.small}>{t(BILLING_LIVE ? 'billing.note' : 'plans.notCharged')}</p>
       <p className={css.small}>{t('plans.note.reset')}</p>
       <p className={css.small}>{t('plans.fair')}</p>

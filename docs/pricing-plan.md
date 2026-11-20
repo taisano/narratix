@@ -135,3 +135,14 @@
 - 隠す：`STORY_COACH_ENABLED`（`lib/ai/plans.ts`。環境変数 `NEXT_PUBLIC_STORY_COACH=1` の時だけ true）。false の間は、入口の「複数枚のStory」「Coachにおまかせ」、Pro の案内、マイページの「ストーリー」タブ、料金表の Story・Coach・新機能の優先招待の行を出さない。コード・データ・保存した Story は消さない。
 - 戻す：`git tag story-v1`（隠す直前）。画面に戻すだけなら、Vercel の環境変数 `NEXT_PUBLIC_STORY_COACH=1` を入れて再デプロイ。料金表に Pro を戻す時は、あわせて Pro の価格・期間割引を見直す。
 - Stripe：Plus の新しい金額（5.99 USD・5.99 EUR・790円）の月払い Price を3つ作り、`STRIPE_PRICE_IDS_JSON` に `{"pro:USD:m1":"price_…","pro:EUR:m1":"price_…","pro:JPY:m1":"price_…"}` を入れる（ほかのキーは無くてよい）。
+
+
+## 買い切り（lifetime）プラン（2026-11-21）
+
+- 内容：AI 機能は一切なし（AI 相談・見出しの提案・Story・コーチ）。スライド作成・PPT 出力は無制限（1日の歯止めだけ）、透かしなし、スライドセットあり。
+- 価格：¥1,980（総額）／ 19 USD（税別。EU は自動で VAT）／ 19 EUR（VAT 込み）。1回払い（Checkout `mode: payment`）。
+- 同時に Plus も、スライド作成・出力の月上限をなくした（Plus との違いは AI の回数だけ）。`plan_settings.plus_*_limit` は使われない。
+- 持ち方：`user_plans.lifetime`（真偽）＋ `billing_purchases`。有効なプラン＝購読中の pro/team → lifetime → free（SQL `effective_plan`、TS `effectivePlan`）。Plus を購読して解約しても買い切りは残る。併用可（購読中は AI も使える）。
+- 返金：`charge.refunded`（全額）で `billing_purchases.status='refunded'`、他に有効な購入がなければ `lifetime` を外す。一部返金は何もしない。
+- 期間の約束：「サービスが続く限り」。生涯ではない。終了時は90日前までに告知し、データを書き出せる期間を設ける。早期終了時の按分返金の方針は別途決める（法的な文言は専門家に確認）。
+- Stripe：1回払いの Price を3つ（JPY 1980／USD 19／EUR 19、EUR は tax inclusive）。`STRIPE_PRICE_IDS_JSON` に `lifetime:USD:once` `lifetime:EUR:once` `lifetime:JPY:once` を足す。Webhook のイベントに `charge.refunded` を追加（`checkout.session.async_payment_succeeded` も推奨）。
