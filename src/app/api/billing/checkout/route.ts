@@ -36,6 +36,7 @@ export async function POST(req: Request) {
   try {
     const s = await createCheckoutSession(st.secretKey, {
       priceId, oneTime: lifetime,
+      couponId: lifetime && /^[A-Za-z0-9_-]{1,64}$/.test(process.env.STRIPE_LIFETIME_COUPON_ID ?? '') ? process.env.STRIPE_LIFETIME_COUPON_ID! : null,
       userId: user.id, email: user.email, customerId: (cur?.stripe_customer_id as string | undefined) ?? null,
       successUrl: `${SITE_URL}/pricing?checkout=success`, cancelUrl: `${SITE_URL}/pricing?checkout=cancel`,
       locale: b.locale === 'ja' ? 'ja' : 'en',

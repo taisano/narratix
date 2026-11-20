@@ -22,7 +22,12 @@ export const PRICES: Record<Currency, Record<PaidPlan, Record<Billing, number>>>
 /**
  * 買い切り（1回のお支払い。AI 機能は含まない）。税の扱いは Plus と同じ：USD は税別、EUR は VAT 込み、JPY は表示が総額
  */
-export const LIFETIME_PRICES: Record<Currency, number> = { USD: 19, EUR: 19, JPY: 1980 };
+export const LIFETIME_PRICES: Record<Currency, number> = { USD: 27, EUR: 27, JPY: 2800 };
+/** ロンチ特別：買い切りの自動割引（%）。表示は NEXT_PUBLIC_LIFETIME_PROMO=1 の時だけ。Stripe 側は同じ割合のクーポンを STRIPE_LIFETIME_COUPON_ID に入れる（両方そろえる） */
+export const LIFETIME_PROMO_PERCENT = 30;
+export const LIFETIME_PROMO_LIVE = process.env.NEXT_PUBLIC_LIFETIME_PROMO === '1';
+/** 割引後の金額（円は整数、ドル・ユーロはセントまで。Stripe と同じ四捨五入） */
+export const lifetimeSalePrice = (c: Currency): number => Math.round(LIFETIME_PRICES[c] * (100 - LIFETIME_PROMO_PERCENT)) / 100;
 /** 料金表・購入に出す有料プラン。Story・Coach を隠している間は Plus だけ */
 export const OFFERED_PAID_PLANS: readonly PaidPlan[] = STORY_COACH_ENABLED ? ['pro', 'team'] : ['pro'];
 /** 期間割引（3か月以上で安くなる）があるか。1本の価格にする間は無し */

@@ -2249,6 +2249,7 @@
   "plans.lt.once": "one-time payment",
   "plans.lt.body": "Unlimited slide creation and PowerPoint exports, no watermark, and slide sets included. AI features (Ask AI, headline suggestions, etc.) are not included. Yours for as long as the service is offered.",
   "plans.lt.note": "While you subscribe to Plus, AI features are available too (when you cancel, you return to the Lifetime plan).",
+  "plans.lt.promo": "Launch special: {n}% off (limited time)",
   "plans.lt.buy": "Buy once",
   "plans.lt.owned": "You own the Lifetime plan.",
   "plans.perMonth": "/mo",

@@ -140,7 +140,7 @@
 ## 買い切り（lifetime）プラン（2026-11-21）
 
 - 内容：AI 機能は一切なし（AI 相談・見出しの提案・Story・コーチ）。スライド作成・PPT 出力は無制限（1日の歯止めだけ）、透かしなし、スライドセットあり。
-- 価格：¥1,980（総額）／ 19 USD（税別。EU は自動で VAT）／ 19 EUR（VAT 込み）。1回払い（Checkout `mode: payment`）。
+- 価格（定価）：¥2,800（総額）／ 27 USD（税別。EU は自動で VAT）／ 27 EUR（VAT 込み）。ロンチ特別で30%オフを自動適用（¥1,960 / 18.90）。表示は NEXT_PUBLIC_LIFETIME_PROMO=1、決済は STRIPE_LIFETIME_COUPON_ID（30%オフのクーポン）。終了時は両方を外す。1回払い（Checkout `mode: payment`）。
 - 同時に Plus も、スライド作成・出力の月上限をなくした（Plus との違いは AI の回数だけ）。`plan_settings.plus_*_limit` は使われない。
 - 持ち方：`user_plans.lifetime`（真偽）＋ `billing_purchases`。有効なプラン＝購読中の pro/team → lifetime → free（SQL `effective_plan`、TS `effectivePlan`）。Plus を購読して解約しても買い切りは残る。併用可（購読中は AI も使える）。
 - 返金：`charge.refunded`（全額）で `billing_purchases.status='refunded'`、他に有効な購入がなければ `lifetime` を外す。一部返金は何もしない。
