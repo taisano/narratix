@@ -95,4 +95,3 @@
 .lifetime { display: grid; gap: 8px; margin: 16px 0; padding: 14px 16px; border: 1px solid var(--border, #d0d7de); border-radius: 12px; }
 .lifetime > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
 .lifetime p { margin: 0; }
-.was { color: #5b6b7e; font-size: 14px; margin-right: 6px; }

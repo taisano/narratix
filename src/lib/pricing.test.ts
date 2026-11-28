@@ -48,12 +48,6 @@ describe('料金', () => {
     expect(formatPrice(5.99, 'USD', 'en')).toBe('$5.99');
     expect(formatPrice(1980, 'JPY', 'ja')).toMatch(/1,980/);
   });
-  it('買い切りの定価とロンチ割引後の金額（円 2,800→1,960）', async () => {
-    const m = await import('./pricing');
-    expect(m.LIFETIME_PRICES).toEqual({ USD: 27, EUR: 27, JPY: 2800 });
-    expect(m.lifetimeSalePrice('JPY')).toBe(1960);
-    expect(m.lifetimeSalePrice('USD')).toBe(18.9);
-  });
   it('買い切りは AI が一切なく、Plus を解約しても残る（有効なプランの決め方）', async () => {
     const { effectivePlan, PLAN_LIMITS: L, checkAllowance } = await import('./ai/plans');
     expect(effectivePlan({ plan: 'free', lifetime: true })).toBe('lifetime');

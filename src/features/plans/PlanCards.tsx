@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { useLocale, useT, type MessageKey } from '@/i18n/ui';
 import { PLAN_NAMES, STORY_COACH_ENABLED } from '@/lib/ai/plans';
 import { interestSourceOf, type PlanReason } from '@/lib/planEvents';
-import { CURRENCIES, HAS_TERM_DISCOUNT, LIFETIME_PRICES, LIFETIME_PROMO_LIVE, LIFETIME_PROMO_PERCENT, lifetimeSalePrice, OFFERED_PAID_PLANS, PLAN_MATRIX, PRICES, currencyOfLocale, formatPrice, termSavingPercent, type Billing, type Currency, type PaidPlan, type PlanSpec } from '@/lib/pricing';
+import { CURRENCIES, HAS_TERM_DISCOUNT, LIFETIME_PRICES, OFFERED_PAID_PLANS, PLAN_MATRIX, PRICES, currencyOfLocale, formatPrice, termSavingPercent, type Billing, type Currency, type PaidPlan, type PlanSpec } from '@/lib/pricing';
 import { BILLING_LIVE } from '@/lib/billing/flag';
 import { termTotal, type Term } from '@/lib/billing/prices';
 import { isSubscriptionActive, openPortal, startCheckout, type BillingError } from '@/lib/repo/billing';
@@ -202,11 +202,7 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
         <section className={css.lifetime} aria-label={t('plans.lt.title')}>
           <div>
             <strong>{t('plans.lt.title')}</strong>
-            <span className={css.price}>
-              {LIFETIME_PROMO_LIVE && <s className={css.was}>{formatPrice(LIFETIME_PRICES[currency], currency, locale)}</s>}
-              <strong>{formatPrice(LIFETIME_PROMO_LIVE ? lifetimeSalePrice(currency) : LIFETIME_PRICES[currency], currency, locale)}</strong><span>{t('plans.lt.once')}</span>
-            </span>
-            {LIFETIME_PROMO_LIVE && <span className={css.save}>{t('plans.lt.promo', { n: LIFETIME_PROMO_PERCENT })}</span>}
+            <span className={css.price}><strong>{formatPrice(LIFETIME_PRICES[currency], currency, locale)}</strong><span>{t('plans.lt.once')}</span></span>
             <small className={css.taxNote}>{tt(`plans.taxNote.${currency}` as MessageKey)}</small>
           </div>
           <p>{t('plans.lt.body')}</p>

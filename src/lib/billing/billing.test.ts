@@ -144,12 +144,6 @@ describe('Webhook のイベント処理', () => {
     expect(a).not.toHaveProperty('subscription_data');
     expect(checkoutParams({ priceId: 'price_1', userId: UID, successUrl: 's', cancelUrl: 'c', locale: 'ja', email: null, customerId: 'cus_1', oneTime: true })).not.toHaveProperty('customer_creation');
   });
-  it('買い切りのロンチ割引は、クーポンがあるときだけ決済に自動適用する', () => {
-    const b = { priceId: 'price_1', userId: UID, successUrl: 's', cancelUrl: 'c', locale: 'ja' as const, email: 'a@b.c', customerId: null };
-    expect(checkoutParams({ ...b, oneTime: true, couponId: 'LAUNCH30' })).toMatchObject({ discounts: [{ coupon: 'LAUNCH30' }] });
-    expect(checkoutParams({ ...b, oneTime: true })).not.toHaveProperty('discounts');
-    expect(checkoutParams({ ...b, couponId: 'LAUNCH30' })).not.toHaveProperty('discounts');
-  });
   it('Checkout 完了は、購読を取り直して写す。誰のかは client_reference_id', async () => {
     const fetchSubscription = vi.fn(async () => sub({ metadata: {} }) as never);
     const { deps, applied } = mk({ fetchSubscription });

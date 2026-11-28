@@ -62,8 +62,6 @@ export interface CheckoutArgs {
   automaticTax?: boolean;
   /** 買い切り（1回払い）。mode は payment、metadata に kind を載せて Webhook が見分ける */
   oneTime?: boolean;
-  /** 買い切りの自動割引（ロンチ特別）の Stripe クーポン ID。あれば決済画面に最初から適用する */
-  couponId?: string | null;
 }
 
 /** 定期購読（前払い）の Checkout セッション。誰の購読かは client_reference_id と metadata に user_id を載せて Webhook に伝える */
@@ -74,7 +72,6 @@ export function checkoutParams(a: CheckoutArgs): Record<string, unknown> {
     client_reference_id: a.userId,
     ...(a.customerId ? { customer: a.customerId } : a.email ? { customer_email: a.email } : {}),
     ...(a.oneTime && !a.customerId ? { customer_creation: 'always' } : {}),
-    ...(a.oneTime && a.couponId ? { discounts: [{ coupon: a.couponId }] } : {}),
     metadata: { user_id: a.userId, ...(a.oneTime ? { kind: 'lifetime', price_id: a.priceId } : {}) },
     ...(a.oneTime ? { payment_intent_data: { metadata: { user_id: a.userId, kind: 'lifetime' } } } : { subscription_data: { metadata: { user_id: a.userId } } }),
     success_url: a.successUrl,
