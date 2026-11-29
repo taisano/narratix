@@ -23,7 +23,7 @@ import { RecipeScreen } from './RecipeScreen';
 import { inOneSlideFlow } from '../story/ScopeCard';
 import { applyCreationMode, modeOutcome, oneSlideOf } from '../story/creationMode';
 import { EntryModes, readEntryDraft, writeEntryDraft } from './EntryModes';
-import { storyAllowedFor } from '@/lib/ai/plans';
+import { AI_ENABLED, storyAllowedFor } from '@/lib/ai/plans';
 import { openPlans } from '@/lib/planEvents';
 import { useMakeUsage } from '../plans/useMakeUsage';
 import type { CreationMode } from '@/registry';
@@ -75,7 +75,7 @@ export default function StartFlow({ thumbs }: { thumbs?: Record<Locale, ChartThu
   const storyAllowed = storyAllowedFor(makeUsage);
   useEffect(() => {
     let alive = true;
-    if (!auth.client || !uid) { setQuota(null); return; }
+    if (!AI_ENABLED || !auth.client || !uid) { setQuota(null); return; }
     void readConsultQuota(auth.client, uid).then((q) => { if (alive) setQuota(q); });
     return () => { alive = false; };
   }, [auth.client, uid]);
@@ -275,7 +275,8 @@ function Entry({ onConsult, onPurpose, onChart, thinking, quota, thumbs, storyAl
         <p className={e.lead}>{t('start.noDataYet')}</p>
       </header>
 
-      {/* 第一推奨：相談 */}
+      {/* 第一推奨：相談（AI。AI_ENABLED の間だけ） */}
+      {AI_ENABLED && (
       <section className={e.consult} aria-labelledby="entry-ai">
         <div className={e.consultCopy}>
           <span className={e.badge}>{t('entry.recommended')}</span>
@@ -320,11 +321,12 @@ function Entry({ onConsult, onPurpose, onChart, thinking, quota, thumbs, storyAl
           </details>
         </div>
       </section>
+      )}
 
       {/* 第二推奨：目的 */}
       <section className={e.purposes} aria-labelledby="entry-purpose">
         <div className={e.sectionHead}>
-          <p className={e.num}>02</p>
+          <p className={e.num}>{AI_ENABLED ? '02' : '01'}</p>
           <div>
             <h2 id="entry-purpose" className={e.h2}>{t('entry.purpose.title')}</h2>
             <p className={e.desc}>{t('entry.purpose.desc')}</p>
@@ -351,7 +353,7 @@ function Entry({ onConsult, onPurpose, onChart, thinking, quota, thumbs, storyAl
       {/* 3つ目の経路：チャートから（カタログ。Excel・PowerPoint で作りにくいものから並べ、見本の絵を見せる） */}
       <section className={e.charts} id="chart-library" aria-labelledby="entry-chart">
         <div className={e.sectionHead}>
-          <p className={e.num}>03</p>
+          <p className={e.num}>{AI_ENABLED ? '03' : '02'}</p>
           <div>
             <h2 id="entry-chart" className={e.h2}>{t('entry.chart.title')}</h2>
             <p className={e.desc}>{t('entry.chart.desc')}</p>

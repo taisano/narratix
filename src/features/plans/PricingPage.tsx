@@ -1,6 +1,6 @@
 'use client';
 
-import { STORY_COACH_ENABLED } from '@/lib/ai/plans';
+import { AI_ENABLED, STORY_COACH_ENABLED } from '@/lib/ai/plans';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { track } from '@/lib/ab/track';
@@ -31,17 +31,19 @@ export default function PricingPage() {
     <main className={`${priv.wrap} ${css.page}`}>
       <p className={priv.kicker}>PRICING</p>
       <h1 className={priv.h1}>{t('pricing.title')}</h1>
-      <p className={priv.lead}>{t(BILLING_LIVE ? 'billing.lead' : 'pricing.lead')}</p>
+      <p className={priv.lead}>{t(!AI_ENABLED ? 'pricing.noai.lead' : BILLING_LIVE ? 'billing.lead' : 'pricing.lead')}</p>
       {back && <p className={priv.note} role="status">{t(back === 'success' ? 'billing.success' : 'billing.cancel')}</p>}
       <aside className={css.launch} aria-label={t('pricing.launch.head')}>
         <strong>{t('pricing.launch.head')}</strong>
-        <span>{t('pricing.launch.body')}</span>
+        <span>{t(AI_ENABLED ? 'pricing.launch.body' : 'pricing.noai.launchBody')}</span>
       </aside>
       <PlanCards reason="pricing" checkoutPending={back === 'success'} />
       <details className={css.guide}>
         <summary>{t('pricing.notes.title')}</summary>
         <ul className={priv.list}>
-          {(STORY_COACH_ENABLED ? [1, 2, 3, 4] as const : [1, 2, 4] as const).map((n) => <li key={n}>{t(n === 4 && BILLING_LIVE ? 'billing.notes4' : `pricing.notes.${n}`)}</li>)}
+          {AI_ENABLED
+            ? (STORY_COACH_ENABLED ? [1, 2, 3, 4] as const : [1, 2, 4] as const).map((n) => <li key={n}>{t(n === 4 && BILLING_LIVE ? 'billing.notes4' : `pricing.notes.${n}`)}</li>)
+            : <><li>{t('pricing.notes.1')}</li><li>{t('pricing.noai.note2')}</li><li>{t('pricing.noai.note4')}</li></>}
           <li>{t('plans.tax')}</li>
           <li>{t('pricing.notes.data')} <Link href="/privacy" className={priv.linkBtn}>{t('privacy.link')}</Link></li>
         </ul>

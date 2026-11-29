@@ -2,7 +2,7 @@
  * 料金（ベータの後の予定）。docs/pricing-plan.md。ドルが基準。ユーロはドルと同じ数字（€9.99 など）、円は指定の値。
  * 決済はまだ作っていない。表示と、関心・価格感の記録にだけ使う。
  */
-import { STORY_COACH_ENABLED } from './ai/plans';
+import { AI_ENABLED, STORY_COACH_ENABLED } from './ai/plans';
 export const CURRENCIES = ['USD', 'JPY', 'EUR'] as const;
 export type Currency = (typeof CURRENCIES)[number];
 export type Billing = 'monthly' | 'term';
@@ -24,7 +24,7 @@ export const PRICES: Record<Currency, Record<PaidPlan, Record<Billing, number>>>
  */
 export const LIFETIME_PRICES: Record<Currency, number> = { USD: 19, EUR: 19, JPY: 1980 };
 /** 料金表・購入に出す有料プラン。Story・Coach を隠している間は Plus だけ */
-export const OFFERED_PAID_PLANS: readonly PaidPlan[] = STORY_COACH_ENABLED ? ['pro', 'team'] : ['pro'];
+export const OFFERED_PAID_PLANS: readonly PaidPlan[] = !AI_ENABLED ? [] : STORY_COACH_ENABLED ? ['pro', 'team'] : ['pro'];
 /** 期間割引（3か月以上で安くなる）があるか。1本の価格にする間は無し */
 export const HAS_TERM_DISCOUNT = PRICES.USD.pro.term < PRICES.USD.pro.monthly;
 

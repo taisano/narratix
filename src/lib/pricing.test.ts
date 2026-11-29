@@ -22,13 +22,18 @@ describe('料金', () => {
     expect(termSavingPercent('pro', 'USD')).toBe(0);
     expect(termSavingPercent('team', 'USD')).toBe(25);
   });
-  it('Story・Coach を隠している間は、Plus だけが買える。戻すと Pro も出る', async () => {
+  it('AI を隠している間は有料の月額プランは出ない。AI を戻すと Plus、Story・Coach も戻すと Pro も出る', async () => {
     vi.resetModules();
     vi.stubEnv('NEXT_PUBLIC_STORY_COACH', '');
+    vi.stubEnv('NEXT_PUBLIC_AI_CONSULT', '');
+    expect((await import('./pricing')).OFFERED_PAID_PLANS).toEqual([]);
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_AI_CONSULT', '1');
     expect((await import('./pricing')).OFFERED_PAID_PLANS).toEqual(['pro']);
     expect((await import('./ai/plans')).storyAllowedFor(null)).toBe(false);
     vi.resetModules();
     vi.stubEnv('NEXT_PUBLIC_STORY_COACH', '1');
+    vi.stubEnv('NEXT_PUBLIC_AI_CONSULT', '1');
     expect((await import('./pricing')).OFFERED_PAID_PLANS).toEqual(['pro', 'team']);
     vi.unstubAllEnvs();
   });

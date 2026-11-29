@@ -1,5 +1,6 @@
 'use client';
 
+import { AI_ENABLED } from '@/lib/ai/plans';
 import Link from 'next/link';
 import { PLAN_MATRIX } from '@/lib/pricing';
 import { useEffect, useRef, useState } from 'react';
@@ -25,7 +26,7 @@ export function BetaInfoButton() {
         <h2 id="beta-info-title" className={css.h3}>{t('landing.beta.dialogTitle')}</h2>
         <p className={css.bodySm}>{t('beta.lead')}</p>
         <ul className={css.dialogList}>
-          <li>{t('beta.free.consult', { n: FREE_CONSULT_TOTAL })}</li>
+          {AI_ENABLED && <li>{t('beta.free.consult', { n: FREE_CONSULT_TOTAL })}</li>}
           <li>{t('beta.free.ppt', { n: PLAN_MATRIX.free.exports ?? 0 })}</li>
               <li>{t('beta.free.guided', { n: PLAN_MATRIX.free.slides ?? 0 })}</li>
           <li>{t('beta.free.save')}</li>

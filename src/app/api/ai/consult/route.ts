@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient as createSupabase, type SupabaseClient } from '@supabase/supabase-js';
 import { handleConsult, periodStarts } from '@/lib/ai/consult-server';
-import { effectivePlan } from '@/lib/ai/plans';
+import { AI_ENABLED, effectivePlan } from '@/lib/ai/plans';
 import { aiConfigured, defaultProvider } from '@/lib/ai/provider';
 
 /**
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   let adminP: Promise<boolean> | null = null;
   const isAdmin = () => (adminP ??= sb ? Promise.resolve(sb.rpc('is_admin')).then((r) => !r.error && r.data === true, () => false) : Promise.resolve(false));
   const res = await handleConsult(body, {
-    configured: aiConfigured(),
+    configured: AI_ENABLED && aiConfigured(),
     userId: async () => {
       if (!sb || !token) return null;
       const { data, error } = await sb.auth.getUser(token);

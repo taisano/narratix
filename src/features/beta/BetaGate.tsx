@@ -1,5 +1,6 @@
 'use client';
 
+import { AI_ENABLED } from '@/lib/ai/plans';
 import Link from 'next/link';
 import { PLAN_MATRIX } from '@/lib/pricing';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -54,7 +55,7 @@ export function BetaGate({ children, reason }: { children: ReactNode; reason: 'e
             <p className={g.lead}>{t('beta.lead')}</p>
             {capacity && <p className={capacity.full ? g.capFull : g.cap}>{t(capacity.full ? 'beta.full' : 'beta.cap', { cap: capacity.cap })}</p>}
             <ul className={g.list}>
-              <li>{t('beta.free.consult', { n: FREE_CONSULT_TOTAL })}</li>
+              {AI_ENABLED && <li>{t('beta.free.consult', { n: FREE_CONSULT_TOTAL })}</li>}
               <li>{t('beta.free.ppt', { n: PLAN_MATRIX.free.exports ?? 0 })}</li>
               <li>{t('beta.free.guided', { n: PLAN_MATRIX.free.slides ?? 0 })}</li>
               <li>{t('beta.free.save')}</li>

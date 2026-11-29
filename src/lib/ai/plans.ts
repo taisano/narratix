@@ -98,6 +98,12 @@ export const canUseSlideSet = (plan: PlanId): boolean => plan === 'pro' || plan 
  * （コードとデータは残す。戻す時は true にするだけ。git タグ story-v1 が、隠す前の状態）。
  * 価格を Plus 1本にする間（2026-10-31〜）は false。戻す時は、環境変数 NEXT_PUBLIC_STORY_COACH=1 を入れて再デプロイするだけ
  */
+/**
+ * AI 機能（AI に相談・見出しの提案）を画面に出すか。false の間は、入口の「AI に相談」・回数の表示・料金表の AI の行・Plus（月額）をすべて隠す
+ * （コードとデータは残す。サーバーの /api/ai/consult も止める）。戻す時は、環境変数 NEXT_PUBLIC_AI_CONSULT=1 を入れて再デプロイするだけ。
+ * 2026-11-29〜：AI なしで公開する（買い切り＋無料）。
+ */
+export const AI_ENABLED = process.env.NEXT_PUBLIC_AI_CONSULT === '1';
 export const STORY_COACH_ENABLED = process.env.NEXT_PUBLIC_STORY_COACH === '1';
 export function canUseStory(plan: PlanId): boolean {
   return STORY_COACH_ENABLED && (BETA_OPEN_STORY || plan === 'team');

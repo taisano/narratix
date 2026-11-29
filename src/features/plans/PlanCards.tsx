@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { useLocale, useT, type MessageKey } from '@/i18n/ui';
-import { PLAN_NAMES, STORY_COACH_ENABLED } from '@/lib/ai/plans';
+import { AI_ENABLED, PLAN_NAMES, STORY_COACH_ENABLED } from '@/lib/ai/plans';
 import { interestSourceOf, type PlanReason } from '@/lib/planEvents';
 import { CURRENCIES, HAS_TERM_DISCOUNT, LIFETIME_PRICES, OFFERED_PAID_PLANS, PLAN_MATRIX, PRICES, currencyOfLocale, formatPrice, termSavingPercent, type Billing, type Currency, type PaidPlan, type PlanSpec } from '@/lib/pricing';
 import { BILLING_LIVE } from '@/lib/billing/flag';
@@ -18,8 +18,8 @@ import { useLifetime, useSubscription } from './useSubscription';
 import css from './plans.module.css';
 
 const FEELS: readonly PriceFeel[] = ['high', 'fair', 'low'];
-type Id = 'free' | 'pro' | 'team';
-const IDS: readonly Id[] = ['free', ...OFFERED_PAID_PLANS];
+type Id = 'free' | 'pro' | 'team' | 'lifetime';
+const IDS: readonly Id[] = ['free', 'lifetime', ...OFFERED_PAID_PLANS];
 
 type T = (k: MessageKey, p?: Record<string, string | number>) => string;
 /** span＝縦に結合する行数（スライド作成の2行は、上限が合計なので1つのセルにする） */
@@ -52,7 +52,7 @@ const ALL_GROUPS: { title: MessageKey; rows: Row[] }[] = [
 ];
 
 /** Story・Coach を隠している間は、その行と「新機能の優先招待」（Pro の特典）を出さない */
-const HIDDEN_ROWS = STORY_COACH_ENABLED ? [] : ['story', 'coach', 'early'];
+const HIDDEN_ROWS = [...(STORY_COACH_ENABLED ? [] : ['story', 'coach', 'early']), ...(AI_ENABLED ? [] : ['consult'])];
 const GROUPS = ALL_GROUPS.map((g) => ({ ...g, rows: g.rows.filter((r) => !HIDDEN_ROWS.includes(r.key)) })).filter((g) => g.rows.length);
 
 /**
@@ -114,15 +114,18 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
   const tt = t as T;
 
   const head = (id: Id) => {
-    const isPaid = id !== 'free';
-    const current = !!usage && plan === id;
+    const isPaid = id !== 'free' && id !== 'lifetime';
+    const isLt = id === 'lifetime';
+    const current = !!usage && (plan === id || (id === 'lifetime' && owned));
     return (
       <th key={id} scope="col" className={css.colHead} data-plan={id} data-current={current || undefined}>
         <span className={css.name}>{PLAN_NAMES[id][locale === 'ja' ? 'ja' : 'en']}{current && <span className={css.badge}>{t('plans.current')}</span>}</span>
         <span className={css.price}>
-          {isPaid ? <><strong>{price(id)}</strong><span>{t('plans.perMonth')}</span></> : <strong>{t('plans.free.price')}</strong>}
+          {isPaid ? <><strong>{price(id)}</strong><span>{t('plans.perMonth')}</span></>
+            : isLt ? <><strong>{formatPrice(LIFETIME_PRICES[currency], currency, locale)}</strong><span>{t('plans.lt.once')}</span></>
+            : <strong>{t('plans.free.price')}</strong>}
         </span>
-        {isPaid && <small className={css.taxNote}>{tt(`plans.taxNote.${currency}` as MessageKey)}</small>}
+        {(isPaid || isLt) && <small className={css.taxNote}>{tt(`plans.taxNote.${currency}` as MessageKey)}</small>}
         {isPaid && HAS_TERM_DISCOUNT && billing === 'term' && <span className={css.save}>{t('plans.save', { n: termSavingPercent(id, currency) })}</span>}
         {id === 'free' && !loggedIn && <Link href="/start" className={css.cta}>{t('plans.cta.register')}</Link>}
         {isPaid && BILLING_LIVE && <small className={css.total}>{total(id)}</small>}
@@ -132,6 +135,12 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
           : checkoutPending && !isSubscriptionActive(sub) ? <span className={css.thanks} role="status">{t('billing.verifying')}</span>
           : isSubscriptionActive(sub) ? <button type="button" className={css.cta} disabled={busy || going !== null} onClick={() => void manage(`manage:${id}`)}>{going === `manage:${id}` ? t('billing.starting') : t('billing.cta.change')}</button>
           : <button type="button" className={css.cta} disabled={busy || going !== null} onClick={() => void buy(id)}>{going === `buy:${id}` ? t('billing.starting') : t('billing.cta.buy')}</button>
+        )}
+        {isLt && BILLING_LIVE && (
+          !loggedIn ? <Link href="/start" className={css.cta}>{t('plans.cta.register')}</Link>
+          : owned ? <span className={css.thanks} role="status">{t('plans.lt.owned')}</span>
+          : checkoutPending ? <span className={css.thanks} role="status">{t('billing.verifying')}</span>
+          : <button type="button" className={css.cta} disabled={busy || going !== null} onClick={() => void buy('lifetime')}>{going === 'buy:lifetime' ? t('billing.starting') : t('plans.lt.buy')}</button>
         )}
         {isPaid && !BILLING_LIVE && (
           sent === id ? <span className={css.thanks} role="status">{t('plans.thanks')}</span>
@@ -198,21 +207,6 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
           ))}
         </table>
       </div>
-      {BILLING_LIVE && (
-        <section className={css.lifetime} aria-label={t('plans.lt.title')}>
-          <div>
-            <strong>{t('plans.lt.title')}</strong>
-            <span className={css.price}><strong>{formatPrice(LIFETIME_PRICES[currency], currency, locale)}</strong><span>{t('plans.lt.once')}</span></span>
-            <small className={css.taxNote}>{tt(`plans.taxNote.${currency}` as MessageKey)}</small>
-          </div>
-          <p>{t('plans.lt.body')}</p>
-          <p><small>{t('plans.lt.note')}</small></p>
-          {!loggedIn ? <Link href="/start" className={css.cta}>{t('plans.cta.register')}</Link>
-            : owned ? <span className={css.thanks} role="status">{t('plans.lt.owned')}</span>
-            : checkoutPending ? <span className={css.thanks} role="status">{t('billing.verifying')}</span>
-            : <button type="button" className={css.cta} disabled={busy || going !== null} onClick={() => void buy('lifetime')}>{going === 'buy:lifetime' ? t('billing.starting') : t('plans.lt.buy')}</button>}
-        </section>
-      )}
       {usage && usage.slide.limit != null && usage.export.limit != null && (
         <p className={css.mine}>{t('plans.mine', {
           slide: Math.max(0, usage.slide.limit - usage.slide.used), slideLimit: usage.slide.limit,
@@ -221,8 +215,8 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
       )}
       {error && <p className={css.error} role="alert">{t('plans.error')}</p>}
       {billErr && <p className={css.error} role="alert">{t(billErr === 'already_purchased' ? 'plans.lt.owned' : billErr === 'already_subscribed' ? 'billing.already' : billErr === 'manage' || billErr === 'portal_failed' ? 'billing.manageErr' : 'billing.err')}{billDetail && billErr !== 'already_subscribed' && billErr !== 'already_purchased' && billErr !== 'manage' && <small> （{t('billing.errCode')}: {billDetail}）</small>}</p>}
-      <p className={css.small}>{t(BILLING_LIVE ? 'billing.note' : 'plans.notCharged')}</p>
-      <p className={css.small}>{t('plans.note.reset')}</p>
+      <p className={css.small}>{t(!BILLING_LIVE ? 'plans.notCharged' : AI_ENABLED ? 'billing.note' : 'billing.noteLt')}</p>
+      <p className={css.small}>{t(AI_ENABLED ? 'plans.note.reset' : 'plans.noai.reset')}</p>
       <p className={css.small}>{t('plans.fair')}</p>
     </div>
   );

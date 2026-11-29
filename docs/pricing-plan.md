@@ -146,3 +146,9 @@
 - 返金：`charge.refunded`（全額）で `billing_purchases.status='refunded'`、他に有効な購入がなければ `lifetime` を外す。一部返金は何もしない。
 - 期間の約束：「サービスが続く限り」。生涯ではない。終了時は90日前までに告知し、データを書き出せる期間を設ける。早期終了時の按分返金の方針は別途決める（法的な文言は専門家に確認）。
 - Stripe：1回払いの Price を3つ（JPY 1980／USD 19／EUR 19、EUR は tax inclusive）。`STRIPE_PRICE_IDS_JSON` に `lifetime:USD:once` `lifetime:EUR:once` `lifetime:JPY:once` を足す。Webhook のイベントに `charge.refunded` を追加（`checkout.session.async_payment_succeeded` も推奨）。
+
+
+## AI を外して公開する（2026-11-29）
+- 画面から AI（AI に相談・見出しの提案）と Plus（月額）を隠す。フラグ `AI_ENABLED`（環境変数 NEXT_PUBLIC_AI_CONSULT=1 で戻す）。コード・データ・DB は残す。サーバーの /api/ai/consult も止める（ルール版の提案だけで続く）。
+- 公開するプラン：基本（無料。作成 月15枚／出力 月30回、透かしあり）と買い切り。入口は「目的から選ぶ」「チャートから選ぶ」。左のコーチの提案（ルールで動く）は残す。
+- 戻す時：NEXT_PUBLIC_AI_CONSULT=1 を入れて再デプロイ。
