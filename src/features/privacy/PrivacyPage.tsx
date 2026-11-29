@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useT, type MessageKey } from '@/i18n/ui';
+import { AI_ENABLED } from '@/lib/ai/plans';
 import { FeedbackButton } from '../feedback/Feedback';
 import css from './privacy.module.css';
 
@@ -28,13 +29,13 @@ export default function PrivacyPage() {
       <h1 className={css.h1}>{t('privacy.title')}</h1>
       <p className={css.lead}>{t('privacy.lead')}</p>
       <ul className={css.points}>
-        {([1, 2, 3] as const).map((n) => <li key={n}>{t(`privacy.point${n}` as MessageKey)}</li>)}
+        {([1, 2, 3] as const).map((n) => <li key={n}>{t((!AI_ENABLED && n === 2 ? 'privacy.noai.point2' : `privacy.point${n}`) as MessageKey)}</li>)}
       </ul>
-      {SECTIONS.map((s) => (
+      {SECTIONS.filter((s) => AI_ENABLED || s.key !== 'consult').map((s) => (
         <section key={s.key} className={css.section} aria-labelledby={`pv-${s.key}`}>
           <h2 id={`pv-${s.key}`} className={css.h2}>{t(`privacy.${s.key}.title` as MessageKey)}</h2>
           <ul className={css.list}>
-            {Array.from({ length: s.items }, (_, i) => <li key={i}>{t(`privacy.${s.key}.${i + 1}` as MessageKey)}</li>)}
+            {Array.from({ length: s.items }, (_, i) => <li key={i}>{t((!AI_ENABLED && s.key === 'data' && i === 1 ? 'privacy.noai.data2' : `privacy.${s.key}.${i + 1}`) as MessageKey)}</li>)}
           </ul>
         </section>
       ))}

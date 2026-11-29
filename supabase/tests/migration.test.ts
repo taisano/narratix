@@ -239,15 +239,15 @@ describe('ベータ版の登録', () => {
     await db.query('update public.beta_settings set cap = 1000');
   });
 
-  it('PPT の出力は登録済みの人だけ。基本プランは月30回まで（超えると出せない）', async () => {
+  it('PPT の出力は登録済みの人だけ。基本プランは月15回まで（超えると出せない）', async () => {
     expect((await as(DAVE, 'select * from public.record_ppt_export(10)')).rows).toEqual([{ allowed: false, used: 0, plan_id: 'free', limit_n: null }]);
-    for (let i = 1; i <= 30; i++) expect((await as(CAROL, 'select * from public.record_ppt_export(null)')).rows).toEqual([{ allowed: true, used: i, plan_id: 'free', limit_n: 30 }]);
-    expect((await as(CAROL, 'select * from public.record_ppt_export(null)')).rows).toEqual([{ allowed: false, used: 30, plan_id: 'free', limit_n: 30 }]);
-    // Plus は月200回、Pro は無制限（プランはアプリ側が透かしの出し分けに使う）
+    for (let i = 1; i <= 15; i++) expect((await as(CAROL, 'select * from public.record_ppt_export(null)')).rows).toEqual([{ allowed: true, used: i, plan_id: 'free', limit_n: 15 }]);
+    expect((await as(CAROL, 'select * from public.record_ppt_export(null)')).rows).toEqual([{ allowed: false, used: 15, plan_id: 'free', limit_n: 15 }]);
+    // Plus・Pro は無制限（プランはアプリ側が透かしの出し分けに使う）
     await db.query("insert into public.user_plans (user_id, plan) values ($1, 'pro') on conflict (user_id) do update set plan = 'pro'", [CAROL]);
-    expect((await as(CAROL, 'select * from public.record_ppt_export(null)')).rows).toEqual([{ allowed: true, used: 31, plan_id: 'pro', limit_n: 200 }]);
+    expect((await as(CAROL, 'select * from public.record_ppt_export(null)')).rows).toEqual([{ allowed: true, used: 16, plan_id: 'pro', limit_n: null }]);
     await db.query("update public.user_plans set plan = 'team' where user_id = $1", [CAROL]);
-    expect((await as(CAROL, 'select * from public.record_ppt_export(null)')).rows).toEqual([{ allowed: true, used: 32, plan_id: 'team', limit_n: null }]);
+    expect((await as(CAROL, 'select * from public.record_ppt_export(null)')).rows).toEqual([{ allowed: true, used: 17, plan_id: 'team', limit_n: null }]);
   });
 });
 
@@ -741,7 +741,7 @@ describe('料金プラン：月ごとの上限・関心の記録・管理者の�
     for (const [u, e] of [[ADM, 'adm2@example.com'], [F1, 'f1@example.com'], [F2, 'f2@example.com']] as const)
       await db.query('insert into auth.users (id, email) values ($1, $2) on conflict do nothing', [u, e]);
     await db.query('insert into public.app_admins (user_id) values ($1) on conflict do nothing', [ADM]);
-    await db.query('update public.plan_settings set free_slide_limit = 15, plus_slide_limit = 100, free_export_limit = 30, plus_export_limit = 200 where id');
+    await db.query('update public.plan_settings set free_slide_limit = 15, plus_slide_limit = 100, free_export_limit = 15, plus_export_limit = 200 where id');
   });
 
   it('基本は月15枚まで。同じ成果物を直しても数え直さず、超えると例外で保存ごと止まる。Story は使えない', async () => {
@@ -756,16 +756,16 @@ describe('料金プラン：月ごとの上限・関心の記録・管理者の�
     expect((await as(F1, "select count(*)::int as n from public.decks where kind = 'chart'")).rows[0]!.n).toBe(15);
     await expect(mk(F1, 'story', null, false)).rejects.toThrow(/plan_limit:story/);
     expect((await usage(F1)).story).toEqual({ used: 0, limit: 0 });
-    expect((await usage(F1)).export).toEqual({ used: 0, limit: 30 });
+    expect((await usage(F1)).export).toEqual({ used: 0, limit: 15 });
     // 先月の分は数えない（月が変わると戻る）
     await db.query("update public.make_counts set created_at = now() - interval '40 days' where user_id = $1", [F1]);
     expect((await usage(F1)).slide.used).toBe(0);
     await mk(F1, 'chart');
   });
 
-  it('Plus は月100枚・Story 不可、Pro は無制限で Story も可。他人の回数は見えない。直接は書き込めない', async () => {
+  it('Plus は作成・出力とも無制限で Story 不可、Pro は無制限で Story も可。他人の回数は見えない。直接は書き込めない', async () => {
     await as(ADM, 'select public.admin_set_plan($1, $2)', ['f2@example.com', 'pro']);
-    expect(await usage(F2)).toMatchObject({ plan: 'pro', slide: { limit: 100 }, story: { limit: 0 }, export: { limit: 200 } });
+    expect(await usage(F2)).toMatchObject({ plan: 'pro', slide: { limit: null }, story: { limit: 0 }, export: { limit: null } });
     await mk(F2, 'chart');
     await expect(mk(F2, 'story', null, false)).rejects.toThrow(/plan_limit:story/);
     await as(ADM, 'select public.admin_set_plan($1, $2)', ['F2@Example.com', 'team']);
@@ -787,7 +787,7 @@ describe('料金プラン：月ごとの上限・関心の記録・管理者の�
     expect(await usage(F1)).toMatchObject({ slide: { limit: 16 }, export: { limit: 31 } });
     await db.query('update public.plan_settings set daily_slide = 1 where id');
     await expect(mk(F1, 'chart')).rejects.toThrow(/plan_limit:daily/);
-    await db.query('update public.plan_settings set daily_slide = 50, free_slide_limit = 15, plus_slide_limit = 100, free_export_limit = 30, plus_export_limit = 200 where id');
+    await db.query('update public.plan_settings set daily_slide = 50, free_slide_limit = 15, plus_slide_limit = 100, free_export_limit = 15, plus_export_limit = 200 where id');
   });
 
   it('関心と価格感：本人が送り、管理者は件数だけを見る（ユーザーごとに最新の1件）', async () => {
@@ -810,6 +810,7 @@ describe('料金プラン：月ごとの上限・関心の記録・管理者の�
 });
 
 describe('Stripe の購読：プランへの反映・二重処理・古い通知', () => {
+  const F3 = 'eeeeeeee-0000-0000-0000-000000000003';
   const apply = (o: { ev: string; at: string; user?: string; sub?: string; status: string; plan?: 'pro' | 'team'; cancel?: boolean }) =>
     asService(
       'select public.apply_stripe_subscription($1, $2, $3::timestamptz, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11) as r',
@@ -820,6 +821,25 @@ describe('Stripe の購読：プランへの反映・二重処理・古い通知
 
   it('本人は実行できない（service_role だけ）', async () => {
     await expect(as(ALICE, `select public.apply_stripe_subscription('e0', 't', now(), $1, 'c', 's', 'active', 'p', 'pro', now(), false)`, [ALICE])).rejects.toThrow();
+  });
+
+  it('買い切り：購入で lifetime になり（同じ通知は二重に処理しない）、作成・出力は無制限。Plus を解約しても残り、全額返金で外れる', async () => {
+    const buy = (ev: string) => asService("select public.apply_stripe_purchase($1, 'checkout.session.completed', $2, 'cus_lt', 'cs_lt1', 'pi_lt1', 'price_lt', 'JPY', 1980) as r", [ev, F3]);
+    await db.query('insert into auth.users (id, email) values ($1, $2) on conflict do nothing', [F3, 'lt@example.com']);
+    expect((await buy('lt1')).rows[0]).toEqual({ r: 'applied' });
+    expect((await buy('lt1')).rows[0]).toEqual({ r: 'duplicate' });
+    expect((await as(F3, 'select public.my_make_usage() as u')).rows[0]!.u).toMatchObject({ plan: 'lifetime', slide: { limit: null }, export: { limit: null }, story: { limit: 0 } });
+    // Plus を購読して解約しても、買い切りは残る
+    await asService("select public.apply_stripe_subscription('lt2', 't', '2026-11-01T00:00:00Z', $1, 'cus_lt', 'sub_lt', 'active', 'p', 'pro', now(), false)", [F3]);
+    expect(((await as(F3, 'select public.my_make_usage() as u')).rows[0]!.u as { plan: string }).plan).toBe('pro');
+    await asService("select public.apply_stripe_subscription('lt3', 't', '2026-11-02T00:00:00Z', $1, 'cus_lt', 'sub_lt', 'canceled', 'p', 'pro', now(), false)", [F3]);
+    expect(((await as(F3, 'select public.my_make_usage() as u')).rows[0]!.u as { plan: string }).plan).toBe('lifetime');
+    // 全額返金で外れる（知らない支払いは何もしない）
+    expect((await asService("select public.apply_stripe_refund('lt4', 'charge.refunded', 'pi_other') as r")).rows[0]).toEqual({ r: 'ignored' });
+    expect((await asService("select public.apply_stripe_refund('lt5', 'charge.refunded', 'pi_lt1') as r")).rows[0]).toEqual({ r: 'applied' });
+    expect(((await as(F3, 'select public.my_make_usage() as u')).rows[0]!.u as { plan: string }).plan).toBe('free');
+    // 本人は実行できない
+    await expect(as(F3, "select public.apply_stripe_purchase('x', 't', $1, 'c', 's', 'p', 'p', 'JPY', 1)", [F3])).rejects.toThrow();
   });
 
   it('有効な購読でプランが変わり、同じ通知を二度流しても変わらない', async () => {

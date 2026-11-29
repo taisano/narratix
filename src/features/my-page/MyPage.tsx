@@ -11,7 +11,7 @@ import css from '../ui.module.css';
 import my from './my-page.module.css';
 import { HistoryList } from './HistoryList';
 import { StoriesList } from './StoriesList';
-import { STORY_COACH_ENABLED } from '@/lib/ai/plans';
+import { AI_ENABLED, STORY_COACH_ENABLED } from '@/lib/ai/plans';
 import { ProjectThumbs } from '../shared/ProjectThumbs';
 import { SlideViewer } from '../shared/SlideViewer';
 import { useConfirm } from '../shared/Confirm';
@@ -24,7 +24,7 @@ import { useDevice } from '@/lib/ab/useDevice';
 
 type Sort = 'updated' | 'created' | 'name';
 type Tab = 'charts' | 'sets' | 'stories' | 'drafts' | 'history';
-const TABS: readonly Tab[] = STORY_COACH_ENABLED ? ['charts', 'sets', 'stories', 'drafts', 'history'] : ['charts', 'sets', 'drafts', 'history'];
+const TABS: readonly Tab[] = (STORY_COACH_ENABLED ? ['charts', 'sets', 'stories', 'drafts', 'history'] : ['charts', 'sets', 'drafts', 'history']).filter((x) => AI_ENABLED || x !== 'history') as Tab[];
 const tabFromUrl = (): Tab => {
   if (typeof window === 'undefined') return 'charts';
   const v = new URLSearchParams(window.location.search).get('tab');
@@ -119,7 +119,7 @@ export default function MyPage() {
         <button type="button" role="tab" className={my.tab} aria-selected={view === 'sets'} onClick={() => setView('sets')}>{t('my.tabSets')}</button>
         {STORY_COACH_ENABLED && <button type="button" role="tab" className={my.tab} aria-selected={view === 'stories'} onClick={() => setView('stories')}>{t('my.tabStories')}</button>}
         <button type="button" role="tab" className={my.tab} aria-selected={view === 'drafts'} onClick={() => setView('drafts')}>{t('my.tabDrafts', { n: draftCount })}</button>
-        <button type="button" role="tab" className={my.tab} aria-selected={view === 'history'} onClick={() => setView('history')}>{t('my.tabHistory')}</button>
+        {AI_ENABLED && <button type="button" role="tab" className={my.tab} aria-selected={view === 'history'} onClick={() => setView('history')}>{t('my.tabHistory')}</button>}
       </div>
 
       {/* 下書きは件数をタブに出すため、ほかのタブの時も読み込んでおく（表示はしない） */}

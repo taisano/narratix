@@ -3,7 +3,8 @@
 import { PublicReviews } from './PublicReviews';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useLocale, useT } from '@/i18n/ui';
+import { useLocale, useT, type MessageKey } from '@/i18n/ui';
+import { AI_ENABLED } from '@/lib/ai/plans';
 import { br } from './br';
 import { LOCALES, localize, registry, type RecipeId } from '@/registry';
 import { resolveVariant, type Variant } from '@/lib/ab/variant';
@@ -230,8 +231,8 @@ export default function LandingPage({ slides }: { slides: LandingSlides }) {
               {([1, 2, 3, 4] as const).map((n) => (
                 <li key={n}>
                   <span className={css.trustNum}>{`0${n}`}</span>
-                  <h3 className={css.h3}>{t(`landing.beta.t${n}.title`)}</h3>
-                  <p className={css.bodySm}>{t(`landing.beta.t${n}.body`)}</p>
+                  <h3 className={css.h3}>{t((!AI_ENABLED && n === 2 ? 'landing.beta.noai.t2.title' : `landing.beta.t${n}.title`) as MessageKey)}</h3>
+                  <p className={css.bodySm}>{t((!AI_ENABLED && n === 2 ? 'landing.beta.noai.t2.body' : `landing.beta.t${n}.body`) as MessageKey)}</p>
                 </li>
               ))}
             </ul>
@@ -303,7 +304,7 @@ function HeroVisual({ svg }: { svg: string }) {
     <div className={css.stage} aria-label={t('landing.hero.visualLabel')} role="img">
       <div className={`${css.card} ${css.consult}`}>
         <p className={css.cardLabel}><span className={css.cardNum}>1</span>{t('landing.hero.consult')}</p>
-        <p className={css.consultText}>{t('landing.hero.ask')}<span className={css.caret} aria-hidden="true" /></p>
+        <p className={css.consultText}>{t('landing.hero.ask')}</p>
         <p className={css.readout}><span>{t('landing.hero.readout')}</span>{L(registry.recipes.MIX_MEKKO_GROWTH.question)}</p>
       </div>
       <div className={`${css.card} ${css.picks}`}>
