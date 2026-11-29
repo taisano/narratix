@@ -48,7 +48,7 @@ export interface PlanSpec {
   slideSet: boolean;
 }
 export const PLAN_MATRIX: Record<'free' | PaidPlan | 'lifetime', PlanSpec> = {
-  free: { consult: { n: 5, per: 'total' }, slides: 15, exports: 30, watermark: true, story: false, coach: false, earlyAccess: false, slideSet: false },
+  free: { consult: { n: 5, per: 'total' }, slides: 15, exports: 15, watermark: true, story: false, coach: false, earlyAccess: false, slideSet: false },
   pro: { consult: { n: 100, per: 'month' }, slides: null, exports: null, watermark: false, story: false, coach: false, earlyAccess: false, slideSet: true },
   team: { consult: { n: 300, per: 'month' }, slides: null, exports: null, watermark: false, story: true, coach: true, earlyAccess: true, slideSet: true },
   /** 買い切り：AI なし。作成・出力は無制限、透かしなし、スライドセットあり */

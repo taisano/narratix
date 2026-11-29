@@ -37,7 +37,7 @@ export async function buildProjectPptx(o: PptxOptions): Promise<PptxBuilt> {
   let left: number | null = null;
   // 透かしは基本プランだけ。プランが分からない時（数えない・未接続の手元の開発）は入れる
   let watermark = true;
-  // 登録した人の出力を月ごとに数える（基本は月30回、Plus は月200回、Pro は無制限）。Supabase が未設定の手元の開発では数えない
+  // 登録した人の出力を月ごとに数える（基本は月15回、Plus は月200回、Pro は無制限）。Supabase が未設定の手元の開発では数えない
   if (o.count && o.client) {
     const r = await recordPptExport(o.client).catch((e: Error) => { throw new Error(t('ppt.checkError', { message: e.message })); });
     if (!r.allowed) {

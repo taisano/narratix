@@ -42,7 +42,7 @@ describe('料金', () => {
     expect(PLAN_MATRIX.free.consult.per).toBe('total');
   });
   it('基本は透かしあり・Story なし、Pro は無制限で Story とコーチ', () => {
-    expect(PLAN_MATRIX.free).toMatchObject({ slides: 15, exports: 30, watermark: true, story: false });
+    expect(PLAN_MATRIX.free).toMatchObject({ slides: 15, exports: 15, watermark: true, story: false });
     expect(PLAN_MATRIX.pro).toMatchObject({ slides: null, exports: null, watermark: false, story: false });
     expect(PLAN_MATRIX.lifetime).toMatchObject({ slides: null, exports: null, watermark: false, story: false, coach: false, slideSet: true });
     expect(PLAN_MATRIX.team).toMatchObject({ slides: null, exports: null, story: true, coach: true, earlyAccess: true });
