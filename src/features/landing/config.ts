@@ -3,7 +3,13 @@
  * いまは仮の URL（動画はまだ無い）。仮のうちは「準備中」と出す。
  */
 export const INTRO_VIDEO_URL = 'https://www.youtube.com/watch?v=XXXXXXXXXXX';
-export const INTRO_VIDEO_PLACEHOLDER = INTRO_VIDEO_URL.includes('XXXXXXXXXXX');
+/**
+ * サイト内に置いた紹介動画（15秒・英語の字幕つき・約0.5MB）。あれば YouTube より先に、これを使う（外部に通信しない）。
+ * 外すときは null にする
+ */
+export const INTRO_VIDEO_FILE: string | null = '/landing/intro-en.mp4';
+export const INTRO_VIDEO_POSTER = '/landing/intro-poster-en.webp';
+export const INTRO_VIDEO_PLACEHOLDER = !INTRO_VIDEO_FILE && INTRO_VIDEO_URL.includes('XXXXXXXXXXX');
 
 /** watch?v= / youtu.be / embed のどれからでも動画 ID を取り出す */
 export function youtubeId(url: string): string | null {
