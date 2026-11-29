@@ -2262,6 +2262,8 @@
   "landing.beta.noai.t2.title": "We do not send your data to AI",
   "landing.beta.noai.t2.body": "This service does not send the data or text you enter to any AI. Angle suggestions come from the service’s own rules.",
   "plans.lt.registerToBuy": "Sign up to buy",
+  "beta.title.buy": "Create an account before you buy",
+  "beta.lead.buy": "Creating an account is free. Afterwards you return to the pricing page and can buy the Lifetime plan.",
   "plans.perMonth": "/mo",
   "plans.taxNote.USD": "Excl. tax; tax may be added depending on your region",
   "plans.taxNote.EUR": "VAT included",

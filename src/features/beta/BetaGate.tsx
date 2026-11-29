@@ -15,7 +15,7 @@ import g from './beta.module.css';
  * ベータ版の入口：登録（メールのリンク＋同意）した人だけ中身を出す。
  * Supabase が未設定の手元の開発では、そのまま中身を出す。
  */
-export function BetaGate({ children, reason }: { children: ReactNode; reason: 'editor' | 'consult' | 'myPage' | 'join' }) {
+export function BetaGate({ children, reason, buy = false }: { children: ReactNode; reason: 'editor' | 'consult' | 'myPage' | 'join'; /** 購入の前の登録（料金ページから） */ buy?: boolean }) {
   const t = useT();
   const beta = useBetaAccess();
   const s = beta.state;
@@ -46,20 +46,20 @@ export function BetaGate({ children, reason }: { children: ReactNode; reason: 'e
     <div className={g.wrap}>
       <section className={g.card} aria-labelledby="beta-title">
         <span className={g.pill}>{t('beta.badge')}</span>
-        <h2 id="beta-title" className={g.title}>{s.kind === 'waitlist' ? t('beta.waitlistTitle') : t(`beta.title.${reason}`)}</h2>
+        <h2 id="beta-title" className={g.title}>{s.kind === 'waitlist' ? t('beta.waitlistTitle') : buy ? t('beta.title.buy') : t(`beta.title.${reason}`)}</h2>
         {s.kind === 'error' && <p className={css.error} role="alert">{t('beta.error', { message: s.message })}</p>}
         {s.kind === 'waitlist' && <p className={g.lead}>{t('beta.waitlist')}</p>}
         {s.kind === 'waitlist' && position != null && <p className={g.lead}><b>{t('beta.waitlistPos', { n: position })}</b></p>}
         {(s.kind === 'anon' || s.kind === 'none') && (
           <>
-            <p className={g.lead}>{t('beta.lead')}</p>
+            <p className={g.lead}>{t(buy ? 'beta.lead.buy' : 'beta.lead')}</p>
             {capacity && <p className={capacity.full ? g.capFull : g.cap}>{t(capacity.full ? 'beta.full' : 'beta.cap', { cap: capacity.cap })}</p>}
-            <ul className={g.list}>
+            {!buy && <ul className={g.list}>
               {AI_ENABLED && <li>{t('beta.free.consult', { n: FREE_CONSULT_TOTAL })}</li>}
               <li>{t('beta.free.ppt', { n: PLAN_MATRIX.free.exports ?? 0 })}</li>
               <li>{t('beta.free.guided', { n: PLAN_MATRIX.free.slides ?? 0 })}</li>
               <li>{t('beta.free.save')}</li>
-            </ul>
+            </ul>}
             <SignUp signedIn={s.kind === 'none'} />
           </>
         )}

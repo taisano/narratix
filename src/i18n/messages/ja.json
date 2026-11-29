@@ -2262,6 +2262,8 @@
   "landing.beta.noai.t2.title": "あなたのデータを、AI に送りません",
   "landing.beta.noai.t2.body": "このサービスは、あなたが入れたデータや文章を AI に送りません。切り口の提案は、サービス内のルールで行います。",
   "plans.lt.registerToBuy": "登録して購入する",
+  "beta.title.buy": "購入の前に、アカウントを作成してください",
+  "beta.lead.buy": "アカウントの作成は無料です。作成すると、料金ページに戻って、買い切りをご購入いただけます。",
   "plans.perMonth": "/月",
   "plans.taxNote.USD": "税別。地域により税が加算されます",
   "plans.taxNote.EUR": "VAT込み",
