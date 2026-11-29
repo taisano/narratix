@@ -137,7 +137,7 @@ export function PlanCards({ reason, checkoutPending = false }: { reason: PlanRea
           : <button type="button" className={css.cta} disabled={busy || going !== null} onClick={() => void buy(id)}>{going === `buy:${id}` ? t('billing.starting') : t('billing.cta.buy')}</button>
         )}
         {isLt && BILLING_LIVE && (
-          !loggedIn ? <Link href="/start" className={css.cta}>{t('plans.cta.register')}</Link>
+          !loggedIn ? <Link href="/start" className={css.cta}>{t('plans.lt.registerToBuy')}</Link>
           : owned ? <span className={css.thanks} role="status">{t('plans.lt.owned')}</span>
           : checkoutPending ? <span className={css.thanks} role="status">{t('billing.verifying')}</span>
           : <button type="button" className={css.cta} disabled={busy || going !== null} onClick={() => void buy('lifetime')}>{going === 'buy:lifetime' ? t('billing.starting') : t('plans.lt.buy')}</button>
